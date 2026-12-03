@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Мышцы">
+<title>Мышечная карта</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: рабочий инструмент тренера — быстрый, тактильный, без лишнего.
+   IDEA: монтажный стол: фигура как светящийся слайд, мышцы — подсвечиваемые слои.
+   PICTURE: сама фигура с наложенными мышцами, крупно, всегда на экране.
+   COLOUR and TYPE: глубокий фиолетово-чёрный, светлая фигура, маджента из самих слоёв; Unbounded + Manrope.
+   LAYOUT: фигура слева, панель мышц справа (как задумано), кнопка шага внизу. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f1f7,#130f19);--panel:light-dark(#ffffff,#1d1726);--line:light-dark(#e2dbea,#2e2639);
+--ink:light-dark(#1a1422,#f2eef7);--mute:light-dark(#6d6478,#a59cb2);--acc:#c12ee8;--acc2:light-dark(#f6e3fd,#3a1a48);
+--stage:light-dark(#e9e4ef,#0c0910)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow:hidden;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h2{font-family:Unbounded,Manrope,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+.scr{display:none;height:100%;flex-direction:column}.scr.on{display:flex}
+/* start */
+#start{align-items:center;justify-content:center;gap:28px;padding:24px 18px;overflow:auto}
+#start h1{font-size:clamp(28px,7vw,44px);text-align:center}
+#start p{margin:0;color:var(--mute);text-align:center;max-width:34ch}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(100%,480px)}
+.vcard{border:1px solid var(--line);background:var(--panel);border-radius:22px;padding:14px 10px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;min-height:44px;transition:transform .15s}
+.vcard:active{transform:scale(.97)}.vcard:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.vcard canvas{width:100%;height:auto;max-height:52vh;object-fit:contain;background:var(--stage);border-radius:14px}
+.vcard b{font-family:Unbounded,sans-serif;font-size:17px}
+#load{color:var(--mute);font-size:14px}
+/* top bar */
+.bar{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--panel)}
+.bar h2{font-size:16px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{min-width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;padding:0 12px;font-weight:600;font-size:15px}
+.ib:focus-visible,.chip:focus-visible,.row:focus-visible,.big:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:transparent;height:42px;padding:0 12px;font-weight:600;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+/* editor */
+.work{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);min-height:0}
+.stage{background:var(--stage);display:flex;align-items:center;justify-content:center;padding:10px;min-height:0;position:relative}
+.stage canvas{max-width:100%;max-height:100%;width:auto;height:auto;touch-action:manipulation}
+.hint{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:12px;color:var(--mute);pointer-events:none}
+.side{overflow-y:auto;background:var(--panel);border-left:1px solid var(--line);-webkit-overflow-scrolling:touch}
+.grp{font-size:13px;font-weight:700;color:var(--mute);padding:14px 12px 6px;position:sticky;top:0;background:var(--panel);z-index:1}
+.row{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;text-align:left;padding:6px 10px;min-height:56px;border-radius:0}
+.row+.row{border-top:1px solid var(--line)}
+.row canvas{width:46px;height:46px;border-radius:10px;background:var(--stage);flex:none}
+.row span{flex:1;font-size:14px;line-height:1.25;font-weight:600}
+.ck{width:24px;height:24px;border-radius:8px;border:2px solid var(--line);flex:none;display:grid;place-items:center}
+.row[aria-pressed=true]{background:var(--acc2)}
+.row[aria-pressed=true] .ck{background:var(--acc);border-color:var(--acc)}
+.row[aria-pressed=true] .ck::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.foot{padding:10px 12px;border-top:1px solid var(--line);background:var(--panel);display:flex;gap:10px;align-items:center}
+.foot small{color:var(--mute);flex:1;font-size:13px}
+.big{height:50px;border-radius:14px;border:0;background:var(--acc);color:#fff;font-weight:700;padding:0 22px;font-size:16px}
+.big:disabled{opacity:.4}
+.big.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+/* crop */
+.cwork{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);min-height:0}
+.ced{background:var(--stage);display:flex;align-items:center;justify-content:center;padding:26px;min-height:0;overflow:hidden;position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+.cw{position:relative;flex:none}.cw canvas{display:block}
+.frame{position:absolute;outline:1.5px solid #fff;box-shadow:0 0 0 3000px rgba(12,8,16,.6);cursor:move;touch-action:none}
+.frame::before{content:"";position:absolute;inset:0;opacity:0;transition:opacity .15s;pointer-events:none;
+ background:linear-gradient(90deg,#0000 calc(33.33% - .5px),#fff9 0 calc(33.33% + .5px),#0000 0 calc(66.66% - .5px),#fff9 0 calc(66.66% + .5px),#0000 0),
+ linear-gradient(#0000 calc(33.33% - .5px),#fff9 0 calc(33.33% + .5px),#0000 0 calc(66.66% - .5px),#fff9 0 calc(66.66% + .5px),#0000 0)}
+.ced.drag .frame::before{opacity:1}
+.hd{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;touch-action:none}
+.hd::after{content:"";position:absolute;width:20px;height:20px;border:0 solid #fff;filter:drop-shadow(0 0 2px #0008)}
+.hd[data-h=tl]{left:0;top:0;cursor:nwse-resize}.hd[data-h=tl]::after{left:18px;top:18px;border-left-width:4px;border-top-width:4px}
+.hd[data-h=tr]{left:100%;top:0;cursor:nesw-resize}.hd[data-h=tr]::after{right:18px;top:18px;border-right-width:4px;border-top-width:4px}
+.hd[data-h=bl]{left:0;top:100%;cursor:nesw-resize}.hd[data-h=bl]::after{left:18px;bottom:18px;border-left-width:4px;border-bottom-width:4px}
+.hd[data-h=br]{left:100%;top:100%;cursor:nwse-resize}.hd[data-h=br]::after{right:18px;bottom:18px;border-right-width:4px;border-bottom-width:4px}
+.hd[data-h=t]{left:50%;top:0;cursor:ns-resize}.hd[data-h=b]{left:50%;top:100%;cursor:ns-resize}
+.hd[data-h=t]::after,.hd[data-h=b]::after{left:8px;top:20px;width:28px;height:4px;background:#fff;border-radius:2px}
+.hd[data-h=l]{left:0;top:50%;cursor:ew-resize}.hd[data-h=r]{left:100%;top:50%;cursor:ew-resize}
+.hd[data-h=l]::after,.hd[data-h=r]::after{top:8px;left:20px;width:4px;height:28px;background:#fff;border-radius:2px}
+.res{display:flex;gap:12px;align-items:center;margin-top:14px}
+.res img{height:120px;max-width:45%;object-fit:contain;border-radius:8px;border:1px solid var(--line);-webkit-touch-callout:default;
+ background:conic-gradient(#0000 25%,#8882 0 50%,#0000 0 75%,#8882 0) 0 0/14px 14px}
+.res .meta{margin:0}
+.opts{overflow-y:auto;background:var(--panel);border-left:1px solid var(--line);padding:4px 12px 16px}
+.opts h3{font-size:13px;color:var(--mute);margin:16px 0 8px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;border-radius:12px;border:1px solid var(--line);background:transparent;padding:0 12px;font-weight:600;font-size:14px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+label.sl{display:block;font-size:14px;margin:6px 0 2px}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+.meta{font-size:13px;color:var(--mute);margin-top:10px}
+.acts{display:grid;gap:8px;margin-top:16px}
+.acts .big{width:100%}
+.tip{font-size:13px;color:var(--mute);margin-top:10px;line-height:1.4}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+@media(max-width:600px){
+ .bar h2{font-size:14px}#edit .bar h2{visibility:hidden}.seg button{padding:0 9px}
+ .row{gap:8px;padding:6px 8px}.row canvas{width:40px;height:40px}.row span{font-size:13px}
+ .opts{padding:2px 10px 14px}
+}
+@media(max-width:600px) and (orientation:portrait){
+ .cwork{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+ .opts{border-left:0;border-top:1px solid var(--line);max-height:44vh}
+ .opts h3{margin:10px 0 6px}.acts{grid-template-columns:1fr 1fr;margin-top:10px}.res{margin-top:10px}.res img{height:84px}
+ .ced{padding:24px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="start" class="scr on">
+ <h1>Мышечная карта</h1>
+ <p>Отметьте мышцы, обрежьте фигуру и сохраните PNG без фона — для вставки в видео.</p>
+ <div class="views">
+  <button class="vcard" data-v="front" aria-label="Вид спереди"><canvas id="tf" width="200" height="433"></canvas><b>Спереди</b></button>
+  <button class="vcard" data-v="back" aria-label="Вид сзади"><canvas id="tb" width="200" height="433"></canvas><b>Сзади</b></button>
+ </div>
+ <div id="load">Загружаю атлас…</div>
+</section>
+
+<section id="edit" class="scr">
+ <div class="bar">
+  <button class="ib" id="eBack" aria-label="В меню">←</button>
+  <div class="seg" role="group" aria-label="Вид">
+   <button data-v="front">Спереди</button><button data-v="back">Сзади</button>
+  </div>
+  <h2></h2>
+  <button class="ib" id="reset">Сброс</button>
+ </div>
+ <div class="work">
+  <div class="stage"><canvas id="cv"></canvas><div class="hint">Можно нажать прямо на мышцу</div></div>
+  <div class="side" id="list"></div>
+ </div>
+ <div class="foot"><small id="cnt">Ничего не выбрано</small><button class="big" id="toCrop">Обрезка →</button></div>
+</section>
+
+<section id="crop" class="scr">
+ <div class="bar">
+  <button class="ib" id="cBack" aria-label="К выбору мышц">←</button>
+  <h2>Обрезка и сохранение</h2>
+ </div>
+ <div class="cwork">
+  <div class="ced" id="ced"><div class="cw" id="cw"><canvas id="cc"></canvas>
+   <div class="frame" id="frame"><i class="hd" data-h="tl"></i><i class="hd" data-h="t"></i><i class="hd" data-h="tr"></i><i class="hd" data-h="r"></i><i class="hd" data-h="br"></i><i class="hd" data-h="b"></i><i class="hd" data-h="bl"></i><i class="hd" data-h="l"></i></div>
+  </div></div>
+  <div class="opts">
+   <h3>Кадр — тяните углы и края рамки пальцем</h3>
+   <div class="chips" id="presets">
+    <button class="chip" data-p="full">Вся фигура</button>
+    <button class="chip" data-p="upper">Верх тела</button>
+    <button class="chip" data-p="torso">Торс</button>
+    <button class="chip" data-p="lower">Низ тела</button>
+    <button class="chip" data-p="fit">По мышцам</button>
+   </div>
+   <h3>Фон</h3>
+   <div class="chips" id="bgs">
+    <button class="chip" data-b="none">Прозрачный</button>
+    <button class="chip" data-b="#ffffff">Белый</button>
+    <button class="chip" data-b="#000000">Чёрный</button>
+   </div>
+   <div class="res"><img id="out" alt="Готовая картинка"><div class="meta" id="meta"></div></div>
+   <div class="acts">
+    <button class="big" id="save">Сохранить PNG</button>
+    <button class="big alt" id="copy">Скопировать</button>
+   </div>
+   <p class="tip">Если кнопка не сработала — удерживайте картинку пальцем и выберите «Сохранить в Фото». «Скопировать» удобно для сторис: потом вставьте её как стикер.</p>
+  </div>
+ </div>
+</section>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const GROUPS={
+ front:[["Плечи и руки",["дельтовидная мышца","трапециевидная мышца","бицепс","предплечье"]],
+  ["Грудь",["большая грудная мышца","верхний пучок","средний пучок","нижний пучок","передняя зубчатая мышца"]],
+  ["Пресс и кор",["пресс","верхний пресс","нижний пресс","6 кубиков","наружная косая мышца живота","внешние косые мышцы","внутренняя косая мышца живота"]],
+  ["Ноги",["передние мышцы бедра","прямая мышца бедра","латеральная широкая мышца бедра","медиальная широкая мышца бедра","портняжная мышца","напрягатель широкой фасции","длинная приводящая мышца","гребенчатая мышца","подвздошно-поясничная мышца"]]],
+ back:[["Спина",["трапециевидная мышца","широчайшая мышца спины","подостная, малая и большая круглые","бока сзади","поясница"]],
+  ["Плечи и руки",["дельта","задняя дельта","средняя дельта","трицепс","предплечье"]],
+  ["Ягодицы и ноги",["ягодицы","средняя ягодичная мышца","мышцы бедра","латеральная мышца задней поверхности бедра","большая приводящая мышца","икроножная мышца"]]]};
+const LABEL={"верхний пучок":"Грудь — верхний пучок","средний пучок":"Грудь — средний пучок","нижний пучок":"Грудь — нижний пучок"};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const cap=s=>LABEL[s]||s[0].toUpperCase()+s.slice(1);
+let D=null,view="front",sel={front:new Set(),back:new Set()},crop={top:0,bot:0,pad:12,bg:"none",preset:"full"},outBlob=null,dl=null;
+try{const s=JSON.parse(localStorage.getItem("mk-sel")||"{}");for(const v of["front","back"])if(Array.isArray(s[v]))sel[v]=new Set(s[v]);
+ const c=JSON.parse(localStorage.getItem("mk-crop")||"{}");if(c.bg)crop.bg=c.bg;if(c.pad!=null)crop.pad=c.pad}catch(e){}
+const store=()=>{try{localStorage.setItem("mk-sel",JSON.stringify({front:[...sel.front],back:[...sel.back]}));localStorage.setItem("mk-crop",JSON.stringify({bg:crop.bg,pad:crop.pad}))}catch(e){}};
+const toast=t=>{const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2600)};
+const show=id=>{$$(".scr").forEach(s=>s.classList.toggle("on",s.id===id))};
+const img=src=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=src});
+
+async function load(){
+ const res=await fetch("data.json");const total=+res.headers.get("Content-Length")||1900000;
+ const rd=res.body.getReader();let got=0,parts=[];
+ for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$("#load").textContent=`Загружаю атлас… ${Math.min(99,Math.round(got/total*100))}%`}
+ D=JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+ for(const v of["front","back"]){
+  const b=D[v].base;b.img=await img(b.src);
+  for(const m of D[v].muscles){m.img=await img(m.src);
+   const c=Object.assign(document.createElement("canvas"),{width:m.w,height:m.h});
+   const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(m.img,0,0);m.alpha=x.getImageData(0,0,m.w,m.h).data}
+  const order=GROUPS[v].flatMap(g=>g[1]);D[v].muscles.sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name));
+ }
+ drawThumb($("#tf"),"front");drawThumb($("#tb"),"back");$("#load").textContent="Выберите вид";
+}
+function drawThumb(c,v){const b=D[v].base,x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);const s=c.height/b.H*0.94;
+ x.drawImage(b.img,(c.width-b.W*s)/2+b.x*s,c.height*0.03+b.y*s,b.w*s,b.h*s)}
+
+function compose(v,set){const b=D[v].base,c=document.createElement("canvas");c.width=b.W;c.height=b.H;const x=c.getContext("2d");
+ x.drawImage(b.img,b.x,b.y);for(const m of D[v].muscles)if(set.has(m.name))x.drawImage(m.img,m.x,m.y);return c}
+function renderStage(){const src=compose(view,sel[view]),c=$("#cv");c.width=src.width;c.height=src.height;c.getContext("2d").drawImage(src,0,0);
+ const n=sel[view].size;$("#cnt").textContent=n?`Выбрано: ${n}`:"Ничего не выбрано";
+ $$("#list .row").forEach(r=>r.setAttribute("aria-pressed",sel[view].has(r.dataset.n)))}
+function buildList(){const L=$("#list");L.textContent="";const ms=D[view].muscles,b=D[view].base;
+ for(const[g,names]of GROUPS[view]){const items=names.map(n=>ms.find(m=>m.name===n)).filter(Boolean);if(!items.length)continue;
+  const h=document.createElement("div");h.className="grp";h.textContent=g;L.append(h);
+  for(const m of items){const r=document.createElement("button");r.className="row";r.dataset.n=m.name;r.type="button";
+   const t=document.createElement("canvas");t.width=92;t.height=92;
+   const s=document.createElement("span");s.textContent=cap(m.name);const k=document.createElement("i");k.className="ck";
+   r.append(t,s,k);L.append(r);
+   const side=Math.max(m.w,m.h)*1.12,cx=m.x+m.w/2,cy=m.y+m.h/2,sc=92/side,x=t.getContext("2d");
+   x.setTransform(sc,0,0,sc,46-cx*sc,46-cy*sc);x.globalAlpha=.55;x.drawImage(b.img,b.x,b.y);x.globalAlpha=1;x.drawImage(m.img,m.x,m.y)}}
+ const extra=ms.filter(m=>!GROUPS[view].some(g=>g[1].includes(m.name)));
+ if(extra.length)console.warn("Без группы:",extra.map(m=>m.name))}
+function setView(v){view=v;$$(".seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));
+ $("#edit h2").textContent=v==="front"?"Вид спереди":"Вид сзади";buildList();renderStage()}
+function toggle(n){sel[view].has(n)?sel[view].delete(n):sel[view].add(n);store();renderStage()}
+
+// crop: рамка как в «Фото»
+const R={front:null,back:null};let sc=1;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function boxFor(y0,y1,onlyMuscles){const b=D[view].base,rows=b.rows,P=14;let x0=1e9,x1=-1;
+ if(!onlyMuscles)for(let y=Math.max(0,y0);y<y1&&y<rows.length;y++){const r=rows[y];if(r){x0=Math.min(x0,r[0]);x1=Math.max(x1,r[1])}}
+ for(const m of D[view].muscles)if(sel[view].has(m.name)&&m.y<y1&&m.y+m.h>y0){x0=Math.min(x0,m.x);x1=Math.max(x1,m.x+m.w)}
+ if(x1<0){x0=b.x;x1=b.x+b.w}
+ const X=clamp(x0-P,0,b.W),Y=clamp(y0-P,0,b.H);return{x:X,y:Y,w:clamp(x1+P,0,b.W)-X,h:clamp(y1+P,0,b.H)-Y}}
+function preset(p){const b=D[view].base,h=b.H,B=b.y+b.h;let r;
+ if(p==="full")r=boxFor(b.y,B);else if(p==="upper")r=boxFor(b.y,Math.round(h*.52));else if(p==="torso")r=boxFor(Math.round(h*.05),Math.round(h*.5));
+ else if(p==="lower")r=boxFor(Math.round(h*.33),B);
+ else{let y0=1e9,y1=-1;for(const m of D[view].muscles)if(sel[view].has(m.name)){y0=Math.min(y0,m.y);y1=Math.max(y1,m.y+m.h)}
+  if(y1<0){toast("Сначала отметьте мышцы");return}r=boxFor(y0,y1,true)}
+ R[view]=r;crop.preset=p;syncCropUI();place();renderOut()}
+function syncCropUI(){$$("#presets .chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.p===crop.preset));
+ $$("#bgs .chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.b===crop.bg))}
+function layoutCrop(){const b=D[view].base,ed=$("#ced"),cs=getComputedStyle(ed);
+ const aw=ed.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=ed.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+ if(aw<=0||ah<=0)return;sc=Math.min(aw/b.W,ah/b.H);const w=Math.floor(b.W*sc),h=Math.floor(b.H*sc);
+ const c=$("#cc");c.style.width=w+"px";c.style.height=h+"px";$("#cw").style.width=w+"px";$("#cw").style.height=h+"px";place()}
+function drawCropCanvas(){const src=compose(view,sel[view]),c=$("#cc");c.width=src.width;c.height=src.height;c.getContext("2d").drawImage(src,0,0)}
+function place(){const r=R[view];if(!r)return;const f=$("#frame").style;
+ f.left=r.x*sc+"px";f.top=r.y*sc+"px";f.width=r.w*sc+"px";f.height=r.h*sc+"px"}
+const roC=new ResizeObserver(()=>{if($("#crop").classList.contains("on"))layoutCrop()});roC.observe($("#ced"));
+let drag=null;
+$("#frame").addEventListener("pointerdown",e=>{const r=R[view];if(!r)return;e.preventDefault();
+ drag={k:e.target.dataset.h||"move",sx:e.clientX,sy:e.clientY,r:{...r},id:e.pointerId};
+ $("#frame").setPointerCapture(e.pointerId);$("#ced").classList.add("drag")});
+$("#frame").addEventListener("pointermove",e=>{if(!drag||e.pointerId!==drag.id)return;
+ const b=D[view].base,M=30,dx=(e.clientX-drag.sx)/sc,dy=(e.clientY-drag.sy)/sc,k=drag.k;let{x,y,w,h}=drag.r;
+ if(k==="move"){x=clamp(x+dx,0,b.W-w);y=clamp(y+dy,0,b.H-h)}
+ else{let x1=x+w,y1=y+h;
+  if(k.includes("l"))x=clamp(x+dx,0,x1-M);if(k.includes("r"))x1=clamp(x1+dx,x+M,b.W);
+  if(k.includes("t"))y=clamp(y+dy,0,y1-M);if(k.includes("b"))y1=clamp(y1+dy,y+M,b.H);w=x1-x;h=y1-y}
+ R[view]={x,y,w,h};crop.preset="";place()});
+const endDrag=e=>{if(!drag)return;drag=null;$("#ced").classList.remove("drag");syncCropUI();renderOut()};
+$("#frame").addEventListener("pointerup",endDrag);$("#frame").addEventListener("pointercancel",endDrag);
+function bounds(){const r=R[view];return r&&{x:Math.round(r.x),y:Math.round(r.y),w:Math.max(1,Math.round(r.w)),h:Math.max(1,Math.round(r.h))}}
+let tm=0;function renderOut(){clearTimeout(tm);tm=setTimeout(()=>{const src=compose(view,sel[view]),bx=bounds();if(!bx)return;
+ const c=document.createElement("canvas");c.width=bx.w;c.height=bx.h;const x=c.getContext("2d");
+ if(crop.bg!=="none"){x.fillStyle=crop.bg;x.fillRect(0,0,bx.w,bx.h)}
+ x.drawImage(src,-bx.x,-bx.y);
+ c.toBlob(bl=>{outBlob=bl;const u=URL.createObjectURL(bl),o=$("#out");if(o.dataset.u)URL.revokeObjectURL(o.dataset.u);o.dataset.u=u;o.src=u;
+  $("#meta").textContent=`${bx.w} × ${bx.h} px · ${Math.round(bl.size/1024)} КБ · PNG${crop.bg==="none"?" без фона":""}`},"image/png")},40)}
+const fname=()=>{const names=[...sel[view]];const t=(view==="front"?"спереди":"сзади")+(names.length===1?"-"+names[0].replace(/[^\p{L}\d ]/gu,""):names.length?`-${names.length}-мышц`:"");return`мышцы-${t}.png`.replace(/ /g,"-")};
+
+// events
+$$(".vcard").forEach(b=>b.addEventListener("click",()=>{if(!D)return;setView(b.dataset.v);show("edit")}));
+$$(".seg button").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.v)));
+$("#eBack").addEventListener("click",()=>show("start"));
+$("#reset").addEventListener("click",()=>{sel[view].clear();store();renderStage()});
+$("#list").addEventListener("click",e=>{const r=e.target.closest(".row");if(r)toggle(r.dataset.n)});
+$("#cv").addEventListener("click",e=>{const c=e.currentTarget,rc=c.getBoundingClientRect(),px=(e.clientX-rc.left)/rc.width*c.width,py=(e.clientY-rc.top)/rc.height*c.height;
+ let best=null;for(const m of D[view].muscles){const lx=Math.floor(px-m.x),ly=Math.floor(py-m.y);if(lx<0||ly<0||lx>=m.w||ly>=m.h)continue;
+  if(m.alpha[(ly*m.w+lx)*4+3]>60&&(!best||m.w*m.h<best.w*best.h))best=m}
+ if(best){toggle(best.name);toast((sel[view].has(best.name)?"Добавлено: ":"Убрано: ")+cap(best.name));
+  const r=$(`#list .row[data-n="${CSS.escape(best.name)}"]`);r&&r.scrollIntoView({block:"nearest",behavior:"smooth"})}});
+$("#toCrop").addEventListener("click",()=>{show("crop");drawCropCanvas();layoutCrop();
+ if(!R[view])preset("full");else{syncCropUI();place();renderOut()}});
+$("#cBack").addEventListener("click",()=>show("edit"));
+$("#presets").addEventListener("click",e=>{const c=e.target.closest(".chip");if(c)preset(c.dataset.p)});
+$("#bgs").addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;crop.bg=c.dataset.b;store();syncCropUI();renderOut()});
+$("#save").addEventListener("click",async()=>{if(!outBlob)return;
+ if(dl){try{await dl.save({filename:fname(),data:outBlob});toast("Готово")}catch(err){
+   if(err&&err.code==="declined")return;toast("Не получилось — удерживайте картинку и выберите «Сохранить в Фото»")}return}
+ try{const f=new File([outBlob],fname(),{type:"image/png"});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==="AbortError")return}
+ try{const a=document.createElement("a");a.href=URL.createObjectURL(outBlob);a.download=fname();a.click()}catch(e){}
+ toast("Если файл не скачался — удерживайте картинку пальцем")});
+$("#copy").addEventListener("click",async()=>{if(!outBlob)return;
+ try{await navigator.clipboard.write([new ClipboardItem({"image/png":outBlob})]);toast("Скопировано — вставьте в сторис")}
+ catch(e){toast("Копирование недоступно здесь — удерживайте картинку → «Скопировать»")}});
+
+load().catch(e=>{$("#load").textContent="Не удалось загрузить атлас. Обновите страницу."});
+(async()=>{try{if(window.claude&&claude.use)dl=await claude.use("downloads")}catch(e){}})();
+}
+</script>
+</body>
+</html>
